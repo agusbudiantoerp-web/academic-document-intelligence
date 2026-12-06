@@ -75,7 +75,10 @@ def _make_docx(kind, filename, timestamp, ai_style, similarity, corpus_count, si
             ("Classifier probability", "Not available" if ai_style.get("classifier_prob") is None else f"{float(ai_style['classifier_prob'])*100:.1f}% (separate uncalibrated classifier output)"),
             ("Perplexity", _safe(ai_style.get("perplexity", "Not calculated"))),
         ])
-        doc.add_heading("Feature breakdown", 2)
+        doc.add_heading("Heuristic signal contributions (points out of 100)", 2)
+        components = ai_style.get("components") or {}
+        _add_docx_table(doc, [(key, value) for key, value in components.items()] or [("Signal contributions", "Not available")])
+        doc.add_heading("Underlying text features", 2)
         features = ai_style.get("features") or {}
         _add_docx_table(doc, [(key.replace("_", " ").title(), value) for key, value in features.items()] or [("Features", "Not available")])
         paragraphs = ai_style.get("paragraphs") or []
@@ -177,7 +180,9 @@ def _make_pdf(kind, filename, timestamp, ai_style, similarity, corpus_count, sim
             ("Style band", ai_style.get("label", "Not available")),
             ("Classifier probability", "Not available" if ai_style.get("classifier_prob") is None else f"{float(ai_style['classifier_prob'])*100:.1f}% (separate uncalibrated output)"),
             ("Perplexity", ai_style.get("perplexity", "Not calculated")),
-        ]), Paragraph("Feature breakdown", styles["h2"])]
+        ]), Paragraph("Heuristic signal contributions (points out of 100)", styles["h2"])]
+        story.append(_pdf_table([(k, v) for k, v in (ai_style.get("components") or {}).items()] or [("Signal contributions", "Not available")]))
+        story.append(Paragraph("Underlying text features", styles["h2"]))
         story.append(_pdf_table([(k.replace("_", " ").title(), v) for k, v in (ai_style.get("features") or {}).items()] or [("Features", "Not available")]))
         paragraphs = ai_style.get("paragraphs") or []
         if paragraphs:
