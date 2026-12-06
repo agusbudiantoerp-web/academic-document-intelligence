@@ -471,9 +471,29 @@ class AIStyleAnalyzer:
         else:
             mattr = len(set(toks)) / n
 
-        tri = [" ".join(toks[i:i + 3]) for i in range(len(toks) - 2)]
-        tri_c = Counter(tri)
-        rep = sum(c - 1 for c in tri_c.values() if c > 1) / max(1, len(tri))
+        # Repetition is measured only inside prose-like sentences. The previous
+        # document-wide token stream counted trigrams crossing sentence boundaries
+        # and was highly sensitive to PDF tables, numeric output, and short fragments.
+        tri_c = Counter()
+        eligible_trigrams = 0
+        for sentence, _, _ in split_sentences(text):
+            sentence_tokens = tokenize(sentence)
+            alpha_tokens = [t for t in sentence_tokens if not t.isdigit()]
+            numeric_ratio = 1.0 - (len(alpha_tokens) / max(1, len(sentence_tokens)))
+            # Ignore table-like / numeric-heavy fragments and very short lines.
+            if len(alpha_tokens) < 5 or numeric_ratio > 0.30:
+                continue
+            for i in range(len(sentence_tokens) - 2):
+                tri = sentence_tokens[i:i + 3]
+                # Function-word phrases are common in formal academic prose;
+                # only count trigrams made entirely of content words.
+                if all(token not in STOPWORDS and not token.isdigit() for token in tri):
+                    tri_c[" ".join(tri)] += 1
+                    eligible_trigrams += 1
+        # Ignore the first two occurrences of a phrase: a technical term or
+        # ordinary repeated phrase appearing twice is not treated as a strong signal.
+        repeated = sum(max(0, count - 2) for count in tri_c.values())
+        rep = repeated / max(1, eligible_trigrams)
 
         # Count complete token sequences, not substrings inside unrelated words.
         # This prevents false hits such as "displays a crucial role" matching
