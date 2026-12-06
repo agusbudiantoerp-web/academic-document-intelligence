@@ -475,8 +475,19 @@ class AIStyleAnalyzer:
         tri_c = Counter(tri)
         rep = sum(c - 1 for c in tri_c.values() if c > 1) / max(1, len(tri))
 
-        low = text.lower()
-        trans_hits = sum(low.count(t) for t in TRANSITIONS)
+        # Count complete token sequences, not substrings inside unrelated words.
+        # This prevents false hits such as "displays a crucial role" matching
+        # the transition phrase "plays a crucial role".
+        trans_hits = 0
+        for transition in TRANSITIONS:
+            phrase_tokens = tokenize(transition)
+            width = len(phrase_tokens)
+            if not width:
+                continue
+            trans_hits += sum(
+                toks[i:i + width] == phrase_tokens
+                for i in range(len(toks) - width + 1)
+            )
         trans_density = trans_hits / n
 
         starters = Counter(tokenize(s)[0] for s in sents if tokenize(s))
