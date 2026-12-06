@@ -94,3 +94,18 @@ def test_transition_phrase_does_not_cross_sentence_boundaries():
         "Addition of further samples may improve the estimate."
     )
     assert analyzer.features(text)["transition_density"] == 0.0
+
+def test_trigram_component_does_not_saturate_at_fixed_20_points():
+    analyzer = AIStyleAnalyzer()
+    base = {
+        "cv_sentence_len": 0.8,
+        "transition_density": 0.0,
+        "top_starter_share": 0.0,
+        "mattr": 0.8,
+    }
+    moderate = analyzer.score_components({**base, "trigram_repeat": 0.08})["Repeated trigrams"]
+    elevated = analyzer.score_components({**base, "trigram_repeat": 0.20})["Repeated trigrams"]
+    very_high = analyzer.score_components({**base, "trigram_repeat": 0.50})["Repeated trigrams"]
+
+    assert 0.0 < moderate < elevated < very_high < 20.0
+    assert len({moderate, elevated, very_high}) == 3
