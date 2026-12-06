@@ -86,3 +86,11 @@ def test_trigram_repeat_ignores_numeric_table_fragments():
         "2 0.4405 0.1940 0.1350 340.7781"
     )
     assert analyzer.features(text)["trigram_repeat"] == 0.0
+
+def test_transition_phrase_does_not_cross_sentence_boundaries():
+    analyzer = AIStyleAnalyzer()
+    text = (
+        "The analysis is complete in. "
+        "Addition of further samples may improve the estimate."
+    )
+    assert analyzer.features(text)["transition_density"] == 0.0
