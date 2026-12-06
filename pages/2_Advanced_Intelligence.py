@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import datetime, timezone
 import pandas as pd
 import streamlit as st
-from doc_checker_engine import DocumentChecker
+from doc_checker_engine import DocumentChecker, extract_text
 from academic_intelligence import citation_evidence, detect_sections, document_fingerprint, parse_reference_entries, search_scholarly_sources, split_reference_section, extract_text_with_ocr, verify_dois_crossref
 
 st.set_page_config(page_title="Advanced Academic Intelligence", page_icon="🧠", layout="wide")
@@ -56,7 +56,7 @@ if analyze and uploaded is not None:
    terms=re.findall(r"[A-Za-zÀ-ÿ]{6,}", body.lower())
    query=" ".join(w for w,_ in Counter(terms).most_common(20))
    with st.spinner("Searching scholarly metadata candidates..."): source_rows=search_scholarly_sources(query,limit=8)
-  result={"filename":uploaded.name,"sha256":document_fingerprint(raw),"timestamp_utc":datetime.now(timezone.utc).isoformat(),"corpus_files":corpus_count,"openalex_candidates":source_rows,"reference_heading":ref_heading,"references":reference_entries,"citation_evidence":evidence,"doi_verification":doi_results,"extraction_method":extraction["method"],"ocr_pages":extraction["ocr_pages"],"structure":structure,"engine_report":report.to_dict(),"similarity_scope":"Supplied corpus only" if corpus_count else "Not assessed: no comparison corpus"}
+  result={"filename":uploaded.name,"sha256":document_fingerprint(raw),"timestamp_utc":datetime.now(timezone.utc).isoformat(),"corpus_files":corpus_count,"openalex_candidates":source_rows,"reference_heading":ref_heading,"references":reference_entries,"citation_evidence":evidence,"doi_verification":doi_results,"extraction_method":extraction["method"],"ocr_pages":extraction["ocr_pages"],"structure":structure,"engine_report":report.to_dict(),"similarity_scope":"Supplied corpus only" if corpus_count else "Not assessed: no comparison corpus","run_style":run_style,"run_citations":run_citations,"doi_detected_count":len(doi_values)}
   st.session_state["adi_advanced_result"]=result
   st.success("Advanced assessment completed.")
  except Exception as exc: st.error(f"Assessment failed: {type(exc).__name__}: {exc}")
@@ -68,7 +68,7 @@ if result:
  sim=result["engine_report"]["similarity"]; ai=result["engine_report"]["ai_style"]
  a.metric("Similarity flagged",f'{sim.get("overall_pct",0):.1f}%' if result["corpus_files"] else "Not assessed")
  a.caption(result["similarity_scope"])
- b.metric("AI-style indicator",f'{ai.get("score",0)*100:.0f}/100' if run_style else "Not run")
+ b.metric("AI-style indicator",f'{ai.get("score",0)*100:.0f}/100' if result.get("run_style",True) else "Not run")
  c.metric("Reference entries",len(result["references"]))
  d.metric("OpenAlex candidates",len(result["openalex_candidates"]))
  t1,t2,t3,t4,t5,t6=st.tabs(["Similarity","Citation intelligence","AI-style profile","Research sources","Document structure","Governance & export"])
@@ -100,13 +100,13 @@ if result:
    if result.get("doi_verification"):
     st.markdown("#### Crossref DOI verification")
     st.dataframe(pd.DataFrame(result["doi_verification"]),use_container_width=True,hide_index=True)
-   elif verify_dois and not doi_values:
+   elif verify_dois and not result.get("doi_detected_count",0):
     st.info("No DOI strings were detected in the extracted reference entries.")
   else: st.warning("No reference entries extracted. Check alternate headings or scanned/image-only reference section.")
   st.caption("Matching is conservative and intended for triage, not final bibliographic validation.")
  with t3:
   st.markdown("#### Writing-style indicators")
-  if run_style:
+  if result.get("run_style",True):
    st.caption(ai.get("note","Heuristic indicators only; not calibrated probabilities."))
    st.dataframe(pd.DataFrame([{"Feature":k,"Value":v} for k,v in ai.get("features",{}).items()]),hide_index=True)
    if ai.get("paragraphs"): st.dataframe(pd.DataFrame(ai["paragraphs"]),use_container_width=True,hide_index=True)
