@@ -536,7 +536,13 @@ class AIStyleAnalyzer:
         Ini bukan probabilitas AI dan tidak dikalibrasi terhadap populasi dokumen.
         """
         b = _clip((0.55 - f["cv_sentence_len"]) / 0.35)
-        r = _clip(f["trigram_repeat"] / 0.08)
+        # Use a smooth response instead of the old hard threshold. The old
+        # clip(rep / 0.08) assigned the maximum 20 points to every document
+        # whose trigram repetition exceeded 8%, making unrelated documents
+        # collapse to the same exact score. This curve remains monotonic and
+        # differentiates stronger repetition without reaching a flat 20-point cap.
+        trigram_repeat = max(0.0, min(1.0, f["trigram_repeat"]))
+        r = 1.0 - math.exp(-trigram_repeat / 0.20)
         t = _clip((f["transition_density"] - 0.01) / 0.03)
         s = _clip((f["top_starter_share"] - 0.15) / 0.25)
         v = _clip((0.60 - f["mattr"]) / 0.20)
