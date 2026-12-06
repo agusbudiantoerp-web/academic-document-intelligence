@@ -31,7 +31,9 @@ analyze=st.button("Run advanced assessment",type="primary",disabled=uploaded is 
 if analyze and uploaded is not None:
  try:
   raw=uploaded.getvalue()
-  extracted=extract_text(raw,uploaded.name)
+  extraction=extract_text_with_ocr(raw,uploaded.name,enabled=use_ocr)
+  extracted=extraction["text"]
+  if extraction["warning"]: st.warning(extraction["warning"])
   if len(extracted.strip())<40:
    st.error("Text extraction returned too little content. This may be a scanned PDF; OCR is not enabled in this deployment.")
    st.stop()
@@ -39,6 +41,8 @@ if analyze and uploaded is not None:
   reference_entries=parse_reference_entries(refs_text)
   structure=detect_sections(extracted)
   evidence=citation_evidence(extracted,reference_entries)
+  doi_values=sorted(set(e["doi"] for e in reference_entries if e.get("doi")))
+  doi_results=verify_dois_crossref(doi_values) if verify_dois and doi_values else []
   checker=DocumentChecker(min_words=min_words)
   corpus_count=0
   for file in corpus or []:
