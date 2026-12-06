@@ -122,6 +122,9 @@ with tab_analyze:
             st.session_state["adi_filename"] = target.name
             st.session_state["adi_corpus_count"] = corpus_loaded
             st.session_state["adi_open_source_count"] = open_source_count
+            st.session_state["adi_use_similarity"] = use_similarity
+            st.session_state["adi_use_ai"] = use_ai
+            st.session_state["adi_use_citations"] = use_citations
             st.session_state["adi_timestamp"] = datetime.now(timezone.utc).isoformat()
             st.success("Assessment completed.")
 
@@ -139,14 +142,20 @@ with tab_analyze:
             f"Open-source records: {st.session_state.get('adi_open_source_count', 0)}"
         )
         m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Similarity flagged", f"{sim.overall_pct:.1f}%" if use_similarity else "Not run")
-        m2.metric("Exact overlap", f"{sim.exact_pct:.1f}%" if use_similarity else "Not run")
-        m3.metric("AI-style indicator", f"{ai.score * 100:.0f}/100 · {ai.label}" if use_ai else "Not run")
-        m4.metric("References detected", cit.n_references if use_citations else "Not run")
+        assessed_similarity = bool(st.session_state.get("adi_use_similarity", use_similarity))
+        assessed_ai = bool(st.session_state.get("adi_use_ai", use_ai))
+        assessed_citations = bool(st.session_state.get("adi_use_citations", use_citations))
+        comparison_count = st.session_state.get("adi_corpus_count", 0) + st.session_state.get("adi_open_source_count", 0)
+        m1.metric("Similarity flagged", f"{sim.overall_pct:.1f}%" if assessed_similarity and comparison_count else ("Not assessed" if assessed_similarity else "Not run"))
+        m2.metric("Exact overlap", f"{sim.exact_pct:.1f}%" if assessed_similarity and comparison_count else ("Not assessed" if assessed_similarity else "Not run"))
+        m3.metric("AI-style indicator", f"{ai.score * 100:.0f}/100 · {ai.label}" if assessed_ai else "Not run")
+        m4.metric("References detected", cit.n_references if assessed_citations else "Not run")
 
-        if use_similarity:
+        if assessed_similarity:
             st.markdown("#### Similarity findings")
             st.caption(f"Words checked: {sim.words_checked}. Document-level cosine scores are relative similarity indicators, not plagiarism percentages.")
+            if comparison_count == 0:
+                st.warning("Similarity NOT ASSESSED: no comparison corpus or open-source candidate records were available. A 0% score must not be interpreted as proof of originality.")
             if sim.doc_cosine:
                 st.dataframe(
                     pd.DataFrame([{"Source": k, "TF-IDF cosine": v} for k, v in sim.doc_cosine.items()]),
@@ -164,10 +173,10 @@ with tab_analyze:
                 st.dataframe(pd.DataFrame(match_rows), use_container_width=True, hide_index=True)
                 st.markdown("#### Highlighted text")
                 st.markdown(report.highlighted_html(), unsafe_allow_html=True)
-            else:
-                st.success("No sentence-level matches were found in the supplied corpus. This does not establish originality against sources outside that corpus.")
+            elif comparison_count > 0:
+                st.success("No sentence-level matches were found in the available comparison sources. This does not establish originality against sources outside that corpus.")
 
-        if use_ai:
+        if assessed_ai:
             st.markdown("#### AI-style indicators")
             st.caption(ai.note)
             st.dataframe(
@@ -181,7 +190,7 @@ with tab_analyze:
             if ai.perplexity is not None:
                 st.metric("Perplexity", ai.perplexity)
 
-        if use_citations:
+        if assessed_citations:
             st.markdown("#### Citation audit")
             c1, c2, c3 = st.columns(3)
             c1.metric("In-text citations", cit.n_in_text)
