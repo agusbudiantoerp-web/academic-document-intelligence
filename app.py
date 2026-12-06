@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 from datetime import datetime, timezone
 from html import escape
@@ -7,7 +8,7 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
-from doc_checker_engine import DocumentChecker, OpenSourceSearcher, extract_text
+from doc_checker_engine import DocumentChecker, extract_text
 
 st.set_page_config(
     page_title="Academic Document Intelligence",
@@ -38,7 +39,10 @@ with st.sidebar:
     use_similarity = st.checkbox("Similarity analysis", value=True)
     use_ai = st.checkbox("AI-style assessment", value=True)
     use_citations = st.checkbox("Citation audit", value=True)
-    use_semantic = st.checkbox("Optional semantic embeddings", value=False)
+    semantic_available = importlib.util.find_spec("sentence_transformers") is not None
+    use_semantic = st.checkbox("Optional semantic embeddings", value=False, disabled=not semantic_available)
+    if not semantic_available:
+        st.caption("To enable semantic embeddings, install the optional package: pip install sentence-transformers")
     validate_doi = st.checkbox("Validate DOI through Crossref", value=False)
     add_open_sources = st.checkbox("Search OpenAlex + Crossref for corpus candidates", value=False)
     st.divider()
