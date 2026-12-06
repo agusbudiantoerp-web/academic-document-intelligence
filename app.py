@@ -256,7 +256,7 @@ with tab_analyze:
         export_cols = st.columns(4)
         timestamp = st.session_state.get("adi_timestamp", datetime.now(timezone.utc).isoformat())
         ai_data = ai.__dict__ if assessed_ai else {}
-        sim_data = sim.__dict__ if assessed_similarity else {}
+        sim_data = payload.get("similarity", {}) if assessed_similarity else {}
         ai_docx, ai_pdf = build_report_files(
             "ai", st.session_state.get("adi_filename", "document"),
             timestamp, ai_style=ai_data,
