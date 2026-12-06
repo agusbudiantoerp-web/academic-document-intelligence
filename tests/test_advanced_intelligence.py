@@ -37,3 +37,12 @@ def test_crossref_doi_verification_reports_not_found(monkeypatch):
     result = verify_dois_crossref(["10.1234/example"])
     assert result[0]["status"] == "not found"
     assert result[0]["doi"] == "10.1234/example"
+
+
+def test_numeric_citation_style_and_unresolved_reference():
+    text = "The method is established [1] and expanded [4].\n\nReferences\n[1] Smith, J. (2020). Example."
+    entries = parse_reference_entries(split_reference_section(text)[1])
+    evidence = citation_evidence(text, entries)
+    assert evidence["style_guess"] == "Numeric (IEEE/Vancouver-like)"
+    assert evidence["numeric_citations"] == [1, 4]
+    assert evidence["numeric_unresolved"] == [4]
