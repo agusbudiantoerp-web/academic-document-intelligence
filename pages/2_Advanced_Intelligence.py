@@ -35,7 +35,7 @@ if analyze and uploaded is not None:
   extracted=extraction["text"]
   if extraction["warning"]: st.warning(extraction["warning"])
   if len(extracted.strip())<40:
-   st.error("Text extraction returned too little content. This may be a scanned PDF; OCR is not enabled in this deployment.")
+   st.error("Text extraction returned too little content. This may be a scanned PDF; enable the OCR option and confirm the server has the required OCR components.")
    st.stop()
   body,refs_text,ref_heading=split_reference_section(extracted)
   reference_entries=parse_reference_entries(refs_text)
