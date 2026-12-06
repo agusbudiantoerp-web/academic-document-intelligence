@@ -86,7 +86,7 @@ with tab_analyze:
             target_bytes = target.getvalue()
             target_text = extract_text(target_bytes, target.name)
             if len(target_text.strip()) < 40:
-                st.error("Very little text was extracted. The file may be scanned/image-only or unsupported. OCR is not included.")
+                st.error("Very little text was extracted. The file may be scanned/image-only or unsupported. Open the Advanced Academic Intelligence page to try optional OCR for scanned PDFs.")
                 st.stop()
 
             checker = DocumentChecker(
@@ -278,7 +278,7 @@ with tab_limits:
     2. **Corpus coverage:** similarity detection is only as comprehensive as the supplied corpus and retrieved OpenAlex/Crossref records.
     3. **AI detection uncertainty:** formal human writing can be flagged; AI-generated writing can evade heuristic indicators.
     4. **Citation parsing:** complex citation styles, multiple authors, edited volumes, legal sources and malformed references can be misread.
-    5. **Scanned PDFs:** OCR is not included. Image-only PDFs may yield little or no extracted text.
+    5. **Scanned PDFs:** the main analysis page does not run OCR. The Advanced Academic Intelligence page offers optional Tesseract OCR for scanned PDFs; quality depends on scan clarity and language packs.
     6. **Privacy:** do not upload confidential, personal, unpublished or restricted documents unless you are authorized and have assessed the hosting provider's data handling.
     7. **Human review:** findings require review by a qualified person and should not be used as sole evidence for academic misconduct.
     """)
