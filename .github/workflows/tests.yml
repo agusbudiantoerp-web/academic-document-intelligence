@@ -19,6 +19,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest
       - name: Compile Python files
-        run: python -m py_compile app.py doc_checker_engine.py tests/test_engine_smoke.py
-      - name: Run engine smoke test
+        run: python -m py_compile app.py doc_checker_engine.py academic_intelligence.py pages/2_Advanced_Intelligence.py tests/test_engine_smoke.py tests/test_advanced_intelligence.py
+      - name: Run automated tests
         run: python -m pytest -q
