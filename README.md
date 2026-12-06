@@ -9,6 +9,8 @@ Standalone Streamlit application built around the supplied original engine.
 - Optional DOI existence validation via Crossref
 - JSON and HTML report downloads
 - Advanced Intelligence multipage workspace: bibliography heading aliases, reference-entry extraction, conservative citation evidence, duplicate-reference flags, academic section map, OpenAlex metadata candidates, SHA-256 evidence record and expanded exports
+- Optional scanned-PDF OCR using Tesseract (English and Indonesian language packs)
+- Optional DOI registration metadata verification through Crossref
 
 ## Run locally
     python -m venv .venv
@@ -23,7 +25,7 @@ Select this repository, branch main, and file app.py in Streamlit Community Clou
 - Without a comparison corpus, similarity is NOT ASSESSED, not 0%.
 - AI-style scores are heuristic indicators, not probabilities or proof of authorship.
 - Citation parsing is conservative and not a complete CSL implementation for every style.
-- Scanned PDFs are not OCR processed; table layout may not be retained.
+- Scanned PDF OCR is optional and depends on image quality and the Tesseract language packs; table layout may not be retained.
 - OpenAlex candidates are metadata discovery results, not confirmed similarity/plagiarism matches.
 - Governance evidence is session-level only; no persistent audit trail, user roles or institutional access controls.
 
