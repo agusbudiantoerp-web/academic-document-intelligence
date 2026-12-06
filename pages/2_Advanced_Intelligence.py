@@ -1,5 +1,7 @@
 from __future__ import annotations
 import json
+import re
+from collections import Counter
 from datetime import datetime, timezone
 import pandas as pd
 import streamlit as st
@@ -45,7 +47,8 @@ if analyze and uploaded is not None:
   report=checker.run(extracted,check_similarity=run_similarity,check_ai=run_style,check_citations=run_citations)
   source_rows=[]
   if search_sources:
-   query=" ".join([w for w in body.split() if len(w)>5][:35])
+   terms=re.findall(r"[A-Za-zÀ-ÿ]{6,}", body.lower())
+   query=" ".join(w for w,_ in Counter(terms).most_common(20))
    with st.spinner("Searching scholarly metadata candidates..."): source_rows=search_scholarly_sources(query,limit=8)
   result={"filename":uploaded.name,"sha256":document_fingerprint(raw),"timestamp_utc":datetime.now(timezone.utc).isoformat(),"corpus_files":corpus_count,"openalex_candidates":source_rows,"reference_heading":ref_heading,"references":reference_entries,"citation_evidence":evidence,"structure":structure,"engine_report":report.to_dict(),"similarity_scope":"Supplied corpus only" if corpus_count else "Not assessed: no comparison corpus"}
   st.session_state["adi_advanced_result"]=result
