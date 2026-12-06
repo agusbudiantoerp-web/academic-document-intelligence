@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import pandas as pd
 import streamlit as st
 from doc_checker_engine import DocumentChecker, extract_text
+from report_exports import build_report_files, report_filename
 from academic_intelligence import citation_evidence, detect_sections, document_fingerprint, parse_reference_entries, search_scholarly_sources, split_reference_section, extract_text_with_ocr, verify_dois_crossref
 
 st.set_page_config(page_title="Advanced Academic Intelligence", page_icon="🧠", layout="wide")
@@ -137,6 +138,24 @@ if result:
   st.download_button("Download complete JSON evidence",json.dumps(result,ensure_ascii=False,indent=2),"academic_intelligence_evidence.json","application/json")
   html_report="<!doctype html><html><head><meta charset='utf-8'><title>Academic Intelligence Report</title><style>body{font:15px/1.6 Arial;max-width:980px;margin:36px auto;padding:0 20px;color:#17212b}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5f7;padding:16px;border-radius:8px}</style></head><body><h1>Academic Document Intelligence</h1><p><b>Document:</b> "+result["filename"].replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")+"</p><p><b>Status:</b> REVIEW REQUIRED</p><pre>"+json.dumps(result,ensure_ascii=False,indent=2).replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")+"</pre></body></html>"
   st.download_button("Download HTML report",html_report,"academic_intelligence_report.html","text/html")
+  st.markdown("#### Download individual assessment reports")
+  st.caption("AI-style is a heuristic indicator. Similarity is limited to the supplied corpus and is not an official Turnitin result.")
+  export_cols=st.columns(4)
+  ai_docx,ai_pdf=build_report_files(
+   "ai",result["filename"],result["timestamp_utc"],ai_style=ai,
+  ) if result.get("run_style",True) else (None,None)
+  sim_docx,sim_pdf=build_report_files(
+   "similarity",result["filename"],result["timestamp_utc"],similarity=sim,
+   corpus_count=result["corpus_files"],similarity_scope=result["similarity_scope"],
+  ) if result.get("run_similarity",True) else (None,None)
+  with export_cols[0]:
+   st.download_button("AI Detector · Word",ai_docx or b"",report_filename(result["filename"],"ai","docx"),"application/vnd.openxmlformats-officedocument.wordprocessingml.document",disabled=not result.get("run_style",True),use_container_width=True)
+  with export_cols[1]:
+   st.download_button("AI Detector · PDF",ai_pdf or b"",report_filename(result["filename"],"ai","pdf"),"application/pdf",disabled=not result.get("run_style",True),use_container_width=True)
+  with export_cols[2]:
+   st.download_button("Similarity · Word",sim_docx or b"",report_filename(result["filename"],"similarity","docx"),"application/vnd.openxmlformats-officedocument.wordprocessingml.document",disabled=not result.get("run_similarity",True),use_container_width=True)
+  with export_cols[3]:
+   st.download_button("Similarity · PDF",sim_pdf or b"",report_filename(result["filename"],"similarity","pdf"),"application/pdf",disabled=not result.get("run_similarity",True),use_container_width=True)
 
 with st.expander("Methodology, dependencies and limitations"):
  st.markdown("""
