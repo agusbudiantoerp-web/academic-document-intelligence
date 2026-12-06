@@ -67,8 +67,19 @@ def citation_evidence(text: str, entries: list[dict[str, Any]]) -> dict[str, Any
   author,year=match.group(1),match.group(2)
   matches=[e for e in entries if e.get("lead_author","").casefold()==author.casefold() and e.get("year","")[:4]==year[:4]]
   citations.append({"citation":match.group(0),"author":author,"year":year,"matched_reference_numbers":[e["number"] for e in matches],"status":"matched" if matches else "review"})
- numeric_pattern = re.compile(r"\[(\d{1,3})(?:\s*[,–-]\s*\d{1,3})*\]")
- numeric_citations = sorted(set(int(m.group(1)) for m in numeric_pattern.finditer(body)))
+ numeric_pattern = re.compile(r"\[([\d\s,;–-]+)\]")
+ numeric_values = set()
+ for match in numeric_pattern.finditer(body):
+  for token in re.split(r"[,;\s]+", match.group(1).strip()):
+   if not token:
+    continue
+   if re.fullmatch(r"\d{1,3}", token):
+    numeric_values.add(int(token))
+   elif re.fullmatch(r"\d{1,3}[–-]\d{1,3}", token):
+    start, end = map(int, re.split(r"[–-]", token))
+    if end >= start and end - start <= 50:
+     numeric_values.update(range(start, end + 1))
+ numeric_citations = sorted(numeric_values)
  numeric_unresolved = [n for n in numeric_citations if n > len(entries)]
  normalized=[e["duplicate_key"] for e in entries]
  duplicates=sorted({key for key in normalized if key and normalized.count(key)>1})
