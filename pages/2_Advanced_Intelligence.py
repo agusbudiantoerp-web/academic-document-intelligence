@@ -69,7 +69,7 @@ if result:
  sim=result["engine_report"]["similarity"]; ai=result["engine_report"]["ai_style"]
  a.metric("Similarity flagged",f'{sim.get("overall_pct",0):.1f}%' if result.get("run_similarity",True) and result["corpus_files"] else ("Not assessed" if result.get("run_similarity",True) else "Not run"))
  a.caption(result["similarity_scope"])
- b.metric("AI-style indicator",f'{ai.get("score",0)*100:.0f}/100' if result.get("run_style",True) else "Not run")
+ b.metric("AI-style signal index",f'{ai.get("score",0)*100:.2f}/100' if result.get("run_style",True) else "Not run")
  c.metric("Reference entries",len(result["references"]))
  d.metric("OpenAlex candidates",len(result["openalex_candidates"]))
  t1,t2,t3,t4,t5,t6=st.tabs(["Similarity","Citation intelligence","AI-style profile","Research sources","Document structure","Governance & export"])
@@ -110,6 +110,10 @@ if result:
   st.markdown("#### Writing-style indicators")
   if result.get("run_style",True):
    st.caption(ai.get("note","Heuristic indicators only; not calibrated probabilities."))
+   st.caption("Presisi dua desimal. Ini indeks sinyal heuristik, bukan probabilitas atau bukti kepengarangan AI.")
+   st.markdown("**Kontribusi sinyal (poin dari 100)**")
+   st.dataframe(pd.DataFrame([{"Signal":k,"Contribution":v} for k,v in ai.get("components",{}).items()]),hide_index=True)
+   st.markdown("**Nilai fitur teks**")
    st.dataframe(pd.DataFrame([{"Feature":k,"Value":v} for k,v in ai.get("features",{}).items()]),hide_index=True)
    if ai.get("paragraphs"): st.dataframe(pd.DataFrame(ai["paragraphs"]),use_container_width=True,hide_index=True)
   else: st.info("AI-style analysis was not run.")
