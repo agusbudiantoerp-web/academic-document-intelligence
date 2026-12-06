@@ -180,6 +180,14 @@ with tab_analyze:
         if assessed_ai:
             st.markdown("#### AI-style indicators")
             st.caption(ai.note)
+            st.caption("Skor ditampilkan dengan presisi dua desimal. Ini indeks sinyal heuristik, bukan probabilitas atau persentase kepastian bahwa dokumen dibuat AI.")
+            st.markdown("**Kontribusi setiap sinyal (poin dari 100)**")
+            st.dataframe(
+                pd.DataFrame([{"Signal": k, "Contribution": v} for k, v in ai.components.items()]),
+                use_container_width=True,
+                hide_index=True,
+            )
+            st.markdown("**Nilai fitur teks yang mendasari analisis**")
             st.dataframe(
                 pd.DataFrame([{"Feature": k, "Value": v} for k, v in ai.features.items()]),
                 use_container_width=True,
