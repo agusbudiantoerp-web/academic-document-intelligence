@@ -14,3 +14,32 @@ def test_document_checker_smoke():
     assert report.similarity is not None
     assert report.ai_style is not None
     assert report.citations is not None
+
+
+def test_ai_style_score_preserves_precision_and_exposes_components():
+    from doc_checker_engine import AIStyleAnalyzer
+
+    analyzer = AIStyleAnalyzer()
+    human_style = (
+        "Short sentences vary. This paragraph includes a longer explanation with "
+        "several clauses, examples, and a different structure. Another short line follows. "
+        "Researchers compare operational records, field observations, and measured outcomes. "
+    ) * 18
+    regular_style = (
+        "Furthermore, this study is important. Furthermore, this study is important. "
+        "Furthermore, this study is important. Therefore, this study is important. "
+    ) * 45
+
+    first = analyzer.analyze(human_style)
+    second = analyzer.analyze(regular_style)
+
+    assert set(first.components) == {
+        "Sentence-length uniformity",
+        "Repeated trigrams",
+        "Transition density",
+        "Repeated sentence starters",
+        "Low lexical diversity",
+    }
+    assert abs(sum(first.components.values()) / 100 - first.score) < 0.00001
+    assert abs(sum(second.components.values()) / 100 - second.score) < 0.00001
+    assert first.score != second.score
