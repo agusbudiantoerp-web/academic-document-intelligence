@@ -46,3 +46,13 @@ def test_numeric_citation_style_and_unresolved_reference():
     assert evidence["style_guess"] == "Numeric (IEEE/Vancouver-like)"
     assert evidence["numeric_citations"] == [1, 4]
     assert evidence["numeric_unresolved"] == [4]
+
+
+def test_numeric_citation_lists_and_ranges_are_expanded():
+    text = "Prior work [1, 3-5] and later findings [2; 6].\n\nReferences\n" + "\n".join(
+        f"[{n}] Author, A. ({2020+n}). Example {n}." for n in range(1, 7)
+    )
+    entries = parse_reference_entries(split_reference_section(text)[1])
+    evidence = citation_evidence(text, entries)
+    assert evidence["numeric_citations"] == [1, 2, 3, 4, 5, 6]
+    assert evidence["numeric_unresolved"] == []
