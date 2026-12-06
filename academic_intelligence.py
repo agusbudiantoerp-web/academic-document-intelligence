@@ -115,7 +115,7 @@ def extract_text_with_ocr(data: bytes, filename: str, enabled: bool = False, max
     native = extract_text(data, filename)
     if not enabled or not filename.lower().endswith(".pdf"):
         return {"text": native, "method": "native", "ocr_pages": 0, "warning": ""}
-    if len(re.sub(r"\\s+", "", native)) >= 120:
+    if len(re.sub(r"\s+", "", native)) >= 120:
         return {"text": native, "method": "native", "ocr_pages": 0, "warning": "Native text extraction was sufficient; OCR was skipped."}
     try:
         import fitz
@@ -129,7 +129,7 @@ def extract_text_with_ocr(data: bytes, filename: str, enabled: bool = False, max
             if page_index >= max_pages:
                 break
             page_text = (page.get_text("text") or "").strip()
-            if len(re.sub(r"\\s+", "", page_text)) >= 40:
+            if len(re.sub(r"\s+", "", page_text)) >= 40:
                 chunks.append(page_text)
                 continue
             pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
@@ -138,8 +138,8 @@ def extract_text_with_ocr(data: bytes, filename: str, enabled: bool = False, max
             chunks.append(page_text)
             if page_text:
                 ocr_pages += 1
-        combined = "\\n\\n".join(chunks).strip()
-        if len(re.sub(r"\\s+", "", combined)) > len(re.sub(r"\\s+", "", native)):
+        combined = "\n\n".join(chunks).strip()
+        if len(re.sub(r"\s+", "", combined)) > len(re.sub(r"\s+", "", native)):
             return {"text": combined, "method": "native+ocr", "ocr_pages": ocr_pages, "warning": ""}
         return {"text": native, "method": "native", "ocr_pages": 0, "warning": "OCR did not improve extracted text; native extraction retained."}
     except Exception as exc:
