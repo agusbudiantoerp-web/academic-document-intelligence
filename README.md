@@ -26,7 +26,7 @@ streamlit run app.py
 2. In Streamlit Community Cloud, choose **New app**.
 3. Select this repository, branch `main`, and file `app.py`.
 4. Deploy. No secrets are required for core features.
-5. The optional OpenAlex/Crossref lookup uses public APIs.
+5. The optional OpenAlex/Crossref lookup uses public APIs.\n6. Semantic embeddings are optional and are disabled unless `sentence-transformers` is installed (`pip install sentence-transformers`). This package is intentionally excluded from the base requirements because it is comparatively large.
 
 ## Important limitations
 - This is not Turnitin and does not search a comprehensive proprietary corpus.
