@@ -176,6 +176,7 @@ class AIStyleResult:
     score: float = 0.0
     label: str = ""
     features: Dict[str, float] = field(default_factory=dict)
+    components: Dict[str, float] = field(default_factory=dict)
     paragraphs: List[Dict] = field(default_factory=list)
     classifier_prob: Optional[float] = None
     perplexity: Optional[float] = None
@@ -493,13 +494,28 @@ class AIStyleAnalyzer:
         }
 
     @staticmethod
+    def score_components(f: Dict[str, float]) -> Dict[str, float]:
+        """
+        Kontribusi transparan dari lima sinyal heuristik (dalam poin dari 100).
+        Ini bukan probabilitas AI dan tidak dikalibrasi terhadap populasi dokumen.
+        """
+        b = _clip((0.55 - f["cv_sentence_len"]) / 0.35)
+        r = _clip(f["trigram_repeat"] / 0.08)
+        t = _clip((f["transition_density"] - 0.01) / 0.03)
+        s = _clip((f["top_starter_share"] - 0.15) / 0.25)
+        v = _clip((0.60 - f["mattr"]) / 0.20)
+        return {
+            "Sentence-length uniformity": round(35.0 * b, 3),
+            "Repeated trigrams": round(20.0 * r, 3),
+            "Transition density": round(20.0 * t, 3),
+            "Repeated sentence starters": round(15.0 * s, 3),
+            "Low lexical diversity": round(10.0 * v, 3),
+        }
+
+    @staticmethod
     def heuristic_score(f: Dict[str, float]) -> float:
-        b = _clip((0.55 - f["cv_sentence_len"]) / 0.35)      # kalimat terlalu seragam
-        r = _clip(f["trigram_repeat"] / 0.08)                  # frasa berulang
-        t = _clip((f["transition_density"] - 0.01) / 0.03)     # kata transisi berlebihan
-        s = _clip((f["top_starter_share"] - 0.15) / 0.25)      # awal kalimat seragam
-        v = _clip((0.60 - f["mattr"]) / 0.20)                  # variasi kosakata rendah
-        return float(0.35 * b + 0.20 * r + 0.20 * t + 0.15 * s + 0.10 * v)
+        # Keep full precision internally; UI decides how much precision to display.
+        return sum(AIStyleAnalyzer.score_components(f).values()) / 100.0
 
     @staticmethod
     def label(score: float) -> str:
@@ -511,8 +527,12 @@ class AIStyleAnalyzer:
         body = strip_references(normalize(text))[0]
         f = self.features(body)
         score = self.heuristic_score(f)
-        res = AIStyleResult(score=round(score, 3), label=self.label(score),
-                            features={k: round(v, 4) for k, v in f.items()})
+        res = AIStyleResult(
+            score=round(score, 6),
+            label=self.label(score),
+            features={k: round(v, 6) for k, v in f.items()},
+            components=self.score_components(f),
+        )
 
         for i, p in enumerate(re.split(r"\n\s*\n", body)):
             if len(tokenize(p)) < min_par_words:
