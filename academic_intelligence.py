@@ -67,9 +67,20 @@ def citation_evidence(text: str, entries: list[dict[str, Any]]) -> dict[str, Any
   author,year=match.group(1),match.group(2)
   matches=[e for e in entries if e.get("lead_author","").casefold()==author.casefold() and e.get("year","")[:4]==year[:4]]
   citations.append({"citation":match.group(0),"author":author,"year":year,"matched_reference_numbers":[e["number"] for e in matches],"status":"matched" if matches else "review"})
+ numeric_pattern = re.compile(r"\[(\d{1,3})(?:\s*[,–-]\s*\d{1,3})*\]")
+ numeric_citations = sorted(set(int(m.group(1)) for m in numeric_pattern.finditer(body)))
+ numeric_unresolved = [n for n in numeric_citations if n > len(entries)]
  normalized=[e["duplicate_key"] for e in entries]
  duplicates=sorted({key for key in normalized if key and normalized.count(key)>1})
- return {"citations":citations,"duplicate_reference_keys":duplicates,"doi_count":sum(bool(e.get("doi")) for e in entries),"references_without_year":[e["number"] for e in entries if not e.get("year")]}
+ if numeric_citations and citations:
+  style_guess = "Mixed / requires review"
+ elif numeric_citations:
+  style_guess = "Numeric (IEEE/Vancouver-like)"
+ elif citations:
+  style_guess = "Author-year (APA/Harvard-like)"
+ else:
+  style_guess = "Not determined"
+ return {"citations":citations,"numeric_citations":numeric_citations,"numeric_unresolved":numeric_unresolved,"style_guess":style_guess,"duplicate_reference_keys":duplicates,"doi_count":sum(bool(e.get("doi")) for e in entries),"references_without_year":[e["number"] for e in entries if not e.get("year")]}
 
 def document_fingerprint(data: bytes) -> str:
  import hashlib
@@ -135,7 +146,7 @@ def verify_dois_crossref(dois: list[str], timeout: int = 10) -> list[dict[str, A
         try:
             response = requests.get(
                 "https://api.crossref.org/works/" + requests.utils.quote(doi, safe="/"),
-                headers={"User-Agent": "AcademicDocumentIntelligence/1.0 (mailto:contact@example.org)"},
+                headers={"User-Agent": "AcademicDocumentIntelligence/1.0"},
                 timeout=timeout,
             )
             if response.status_code == 200:
