@@ -56,7 +56,7 @@ if analyze and uploaded is not None:
    terms=re.findall(r"[A-Za-zÀ-ÿ]{6,}", body.lower())
    query=" ".join(w for w,_ in Counter(terms).most_common(20))
    with st.spinner("Searching scholarly metadata candidates..."): source_rows=search_scholarly_sources(query,limit=8)
-  result={"filename":uploaded.name,"sha256":document_fingerprint(raw),"timestamp_utc":datetime.now(timezone.utc).isoformat(),"corpus_files":corpus_count,"openalex_candidates":source_rows,"reference_heading":ref_heading,"references":reference_entries,"citation_evidence":evidence,"doi_verification":doi_results,"extraction_method":extraction["method"],"ocr_pages":extraction["ocr_pages"],"structure":structure,"engine_report":report.to_dict(),"similarity_scope":"Supplied corpus only" if corpus_count else "Not assessed: no comparison corpus","run_style":run_style,"run_citations":run_citations,"doi_detected_count":len(doi_values)}
+  result={"filename":uploaded.name,"sha256":document_fingerprint(raw),"timestamp_utc":datetime.now(timezone.utc).isoformat(),"corpus_files":corpus_count,"openalex_candidates":source_rows,"reference_heading":ref_heading,"references":reference_entries,"citation_evidence":evidence,"doi_verification":doi_results,"extraction_method":extraction["method"],"ocr_pages":extraction["ocr_pages"],"structure":structure,"engine_report":report.to_dict(),"similarity_scope":"Supplied corpus only" if corpus_count else "Not assessed: no comparison corpus","run_style":run_style,"run_similarity":run_similarity,"run_citations":run_citations,"doi_detected_count":len(doi_values)}
   st.session_state["adi_advanced_result"]=result
   st.success("Advanced assessment completed.")
  except Exception as exc: st.error(f"Assessment failed: {type(exc).__name__}: {exc}")
@@ -66,7 +66,7 @@ if result:
  st.divider(); st.subheader("Assessment overview")
  a,b,c,d=st.columns(4)
  sim=result["engine_report"]["similarity"]; ai=result["engine_report"]["ai_style"]
- a.metric("Similarity flagged",f'{sim.get("overall_pct",0):.1f}%' if result["corpus_files"] else "Not assessed")
+ a.metric("Similarity flagged",f'{sim.get("overall_pct",0):.1f}%' if result.get("run_similarity",True) and result["corpus_files"] else ("Not assessed" if result.get("run_similarity",True) else "Not run"))
  a.caption(result["similarity_scope"])
  b.metric("AI-style indicator",f'{ai.get("score",0)*100:.0f}/100' if result.get("run_style",True) else "Not run")
  c.metric("Reference entries",len(result["references"]))
@@ -74,7 +74,8 @@ if result:
  t1,t2,t3,t4,t5,t6=st.tabs(["Similarity","Citation intelligence","AI-style profile","Research sources","Document structure","Governance & export"])
  with t1:
   st.markdown("#### Similarity and source evidence")
-  if not result["corpus_files"]: st.warning("No comparison corpus supplied. Similarity is explicitly marked NOT ASSESSED.")
+  if not result.get("run_similarity",True): st.info("Similarity analysis was not run.")
+  elif not result["corpus_files"]: st.warning("No comparison corpus supplied. Similarity is explicitly marked NOT ASSESSED.")
   elif sim.get("matches"): st.dataframe(pd.DataFrame(sim["matches"]),use_container_width=True,hide_index=True)
   else: st.success("No sentence-level matches found in the supplied corpus. This is not a global originality certificate.")
   if sim.get("doc_cosine"): st.dataframe(pd.DataFrame([{"Source":k,"Relative cosine":v} for k,v in sim["doc_cosine"].items()]),hide_index=True)
