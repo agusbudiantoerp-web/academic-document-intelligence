@@ -9,7 +9,7 @@ Standalone Streamlit application built around the supplied original engine.
 - Optional DOI existence validation via Crossref
 - JSON and HTML report downloads
 - Advanced Intelligence multipage workspace: bibliography heading aliases, reference-entry extraction, conservative citation evidence, duplicate-reference flags, academic section map, OpenAlex metadata candidates, SHA-256 evidence record and expanded exports
-- Optional scanned-PDF OCR using Tesseract (English and Indonesian language packs)
+- Optional scanned-PDF OCR using Tesseract (English and Indonesian language packs), with native-text-first extraction and a page cap
 - Optional DOI registration metadata verification through Crossref
 
 ## Run locally
