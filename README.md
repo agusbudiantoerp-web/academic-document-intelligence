@@ -1,44 +1,36 @@
 # Academic Document Intelligence
 
-Standalone Streamlit application built around the supplied `doc_checker_engine.py`.
+Standalone Streamlit application built around the supplied original engine.
 
 ## Features
-- PDF, DOCX and TXT upload
-- Local corpus similarity analysis
-- Optional OpenAlex/Crossref candidate corpus search
-- Optional multilingual semantic embeddings
-- AI-style heuristic indicators
-- Author-year and numeric citation audit
+- PDF, DOCX and TXT upload; local corpus similarity analysis
+- Optional OpenAlex/Crossref candidate discovery
+- AI-style heuristic indicators and citation audit
 - Optional DOI existence validation via Crossref
 - JSON and HTML report downloads
+- Advanced Intelligence multipage workspace: bibliography heading aliases, reference-entry extraction, conservative citation evidence, duplicate-reference flags, academic section map, OpenAlex metadata candidates, SHA-256 evidence record and expanded exports
+- Optional scanned-PDF OCR using Tesseract (English and Indonesian language packs), with native-text-first extraction and a page cap
+- Optional DOI registration metadata verification through Crossref
 
 ## Run locally
-```bash
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py
-```
+    python -m venv .venv
+    pip install -r requirements.txt
+    streamlit run app.py
 
-## Deploy on Streamlit Community Cloud
-1. Push this repository to GitHub.
-2. In Streamlit Community Cloud, choose **New app**.
-3. Select this repository, branch `main`, and file `app.py`.
-4. Deploy. No secrets are required for core features.
-5. The optional OpenAlex/Crossref lookup uses public APIs.
-6. Semantic embeddings are optional and are disabled unless `sentence-transformers` is installed (`pip install sentence-transformers`). This package is intentionally excluded from the base requirements because it is comparatively large.
+## Deploy
+Select this repository, branch main, and file app.py in Streamlit Community Cloud. Open Advanced Academic Intelligence in Streamlit's multipage navigation. No secrets are required for core features.
 
 ## Important limitations
-- This is not Turnitin and does not search a comprehensive proprietary corpus.
-- AI-style scores are heuristic indicators, not probabilities or proof of AI authorship.
-- Similarity findings are limited to the corpus supplied and optional open scholarly metadata.
-- Scanned/image-only PDFs are not OCR processed.
-- Citation parsing is heuristic and needs human verification.
-- Do not use the output as the sole basis for academic misconduct decisions.
+- Not Turnitin; no comprehensive proprietary corpus.
+- Without a comparison corpus, similarity is NOT ASSESSED, not 0%.
+- AI-style scores are heuristic indicators, not probabilities or proof of authorship.
+- Citation parsing is conservative and not a complete CSL implementation for every style.
+- Scanned PDF OCR is optional and depends on image quality and the Tesseract language packs; table layout may not be retained.
+- OpenAlex candidates are metadata discovery results, not confirmed similarity/plagiarism matches.
+- Governance evidence is session-level only; no persistent audit trail, user roles or institutional access controls.
 
-## Privacy and operations
-Uploaded documents are processed by the Streamlit app in session memory; avoid uploading confidential or restricted materials unless you are authorized and have assessed hosting/data-handling requirements. This app does not include user accounts, persistent document storage, or institutional access controls.
+## Privacy
+Uploaded documents are processed in the Streamlit app session. Do not upload confidential or restricted materials unless authorized and hosting/data-handling requirements have been assessed.
 
 ## Original engine
-`doc_checker_engine.py` is copied unchanged from the user-provided source. UI code is separate so the engine can be independently versioned and tested.
+doc_checker_engine.py and the original app page are not overwritten. Advanced page and helpers are additive.
