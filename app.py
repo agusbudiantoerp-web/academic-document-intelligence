@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 
 from doc_checker_engine import DocumentChecker, extract_text
+from report_exports import build_report_files, report_filename
 
 st.set_page_config(
     page_title="Academic Document Intelligence",
@@ -249,6 +250,31 @@ with tab_analyze:
                 mime="text/html",
                 use_container_width=True,
             )
+
+        st.markdown("#### Download individual assessment reports")
+        st.caption("AI-style is a heuristic indicator. Similarity is limited to the comparison corpus and is not an official Turnitin result.")
+        export_cols = st.columns(4)
+        timestamp = st.session_state.get("adi_timestamp", datetime.now(timezone.utc).isoformat())
+        ai_data = ai.__dict__ if assessed_ai else {}
+        sim_data = sim.__dict__ if assessed_similarity else {}
+        ai_docx, ai_pdf = build_report_files(
+            "ai", st.session_state.get("adi_filename", "document"),
+            timestamp, ai_style=ai_data,
+        ) if assessed_ai else (None, None)
+        sim_docx, sim_pdf = build_report_files(
+            "similarity", st.session_state.get("adi_filename", "document"),
+            timestamp, similarity=sim_data,
+            corpus_count=comparison_count,
+            similarity_scope="Supplied corpus and retrieved candidate records" if comparison_count else "Not assessed: no comparison corpus",
+        ) if assessed_similarity else (None, None)
+        with export_cols[0]:
+            st.download_button("AI Detector · Word", ai_docx or b"", report_filename(st.session_state.get("adi_filename", "document"), "ai", "docx"), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", disabled=not assessed_ai, use_container_width=True)
+        with export_cols[1]:
+            st.download_button("AI Detector · PDF", ai_pdf or b"", report_filename(st.session_state.get("adi_filename", "document"), "ai", "pdf"), "application/pdf", disabled=not assessed_ai, use_container_width=True)
+        with export_cols[2]:
+            st.download_button("Similarity · Word", sim_docx or b"", report_filename(st.session_state.get("adi_filename", "document"), "similarity", "docx"), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", disabled=not assessed_similarity, use_container_width=True)
+        with export_cols[3]:
+            st.download_button("Similarity · PDF", sim_pdf or b"", report_filename(st.session_state.get("adi_filename", "document"), "similarity", "pdf"), "application/pdf", disabled=not assessed_similarity, use_container_width=True)
 
 with tab_method:
     st.subheader("Engine methodology")
