@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import pandas as pd
 import streamlit as st
 from doc_checker_engine import DocumentChecker, extract_text
-from academic_intelligence import citation_evidence, detect_sections, document_fingerprint, parse_reference_entries, search_scholarly_sources, split_reference_section
+from academic_intelligence import citation_evidence, detect_sections, document_fingerprint, parse_reference_entries, search_scholarly_sources, split_reference_section, extract_text_with_ocr, verify_dois_crossref
 
 st.set_page_config(page_title="Advanced Academic Intelligence", page_icon="🧠", layout="wide")
 st.title("🧠 Advanced Academic Intelligence")
@@ -17,7 +17,7 @@ with st.sidebar:
  run_similarity=st.checkbox("Similarity analysis",True)
  run_style=st.checkbox("AI-style profile",True)
  run_citations=st.checkbox("Citation and reference audit",True)
- search_sources=st.checkbox("Search OpenAlex candidate sources",False)
+ search_sources=st.checkbox("Search OpenAlex candidate sources",False)\n use_ocr=st.checkbox("Enable OCR for scanned PDF (slower)",False)\n verify_dois=st.checkbox("Verify detected DOIs with Crossref",False)
  st.caption("Source search sends a short keyword query to OpenAlex, not the uploaded document file.")
  st.divider()
  st.caption("Documents are processed for this Streamlit session. No persistent document archive is provided.")
@@ -50,7 +50,7 @@ if analyze and uploaded is not None:
    terms=re.findall(r"[A-Za-zÀ-ÿ]{6,}", body.lower())
    query=" ".join(w for w,_ in Counter(terms).most_common(20))
    with st.spinner("Searching scholarly metadata candidates..."): source_rows=search_scholarly_sources(query,limit=8)
-  result={"filename":uploaded.name,"sha256":document_fingerprint(raw),"timestamp_utc":datetime.now(timezone.utc).isoformat(),"corpus_files":corpus_count,"openalex_candidates":source_rows,"reference_heading":ref_heading,"references":reference_entries,"citation_evidence":evidence,"structure":structure,"engine_report":report.to_dict(),"similarity_scope":"Supplied corpus only" if corpus_count else "Not assessed: no comparison corpus"}
+  result={"filename":uploaded.name,"sha256":document_fingerprint(raw),"timestamp_utc":datetime.now(timezone.utc).isoformat(),"corpus_files":corpus_count,"openalex_candidates":source_rows,"reference_heading":ref_heading,"references":reference_entries,"citation_evidence":evidence,"doi_verification":doi_results,"extraction_method":extraction["method"],"ocr_pages":extraction["ocr_pages"],"structure":structure,"engine_report":report.to_dict(),"similarity_scope":"Supplied corpus only" if corpus_count else "Not assessed: no comparison corpus"}
   st.session_state["adi_advanced_result"]=result
   st.success("Advanced assessment completed.")
  except Exception as exc: st.error(f"Assessment failed: {type(exc).__name__}: {exc}")
@@ -84,7 +84,7 @@ if result:
    if citations: st.dataframe(pd.DataFrame(citations),use_container_width=True,hide_index=True)
    else: st.caption("No author-year patterns extracted. Numeric styles need manual review.")
    st.write("References without detected year:",result["citation_evidence"]["references_without_year"])
-   st.write("References containing DOI:",result["citation_evidence"]["doi_count"])
+   st.write("References containing DOI:",result["citation_evidence"]["doi_count"])\n   if result.get("doi_verification"):\n    st.markdown("#### Crossref DOI verification")\n    st.dataframe(pd.DataFrame(result["doi_verification"]),use_container_width=True,hide_index=True)\n   elif verify_dois and not doi_values:\n    st.info("No DOI strings were detected in the extracted reference entries.")
   else: st.warning("No reference entries extracted. Check alternate headings or scanned/image-only reference section.")
   st.caption("Matching is conservative and intended for triage, not final bibliographic validation.")
  with t3:
@@ -112,7 +112,7 @@ if result:
   st.write("Status: **REVIEW REQUIRED**")
   st.write("Assessment timestamp (UTC):",result["timestamp_utc"])
   st.write("Document SHA-256:",result["sha256"])
-  st.write("Corpus files:",result["corpus_files"])
+  st.write("Corpus files:",result["corpus_files"])\n  st.write("Text extraction:",result.get("extraction_method","native"),"· OCR pages:",result.get("ocr_pages",0))
   st.write("Human reviewer approval: **Not recorded**")
   st.caption("Session-level record only, not a durable institutional audit log or access-controlled archive.")
   st.download_button("Download complete JSON evidence",json.dumps(result,ensure_ascii=False,indent=2),"academic_intelligence_evidence.json","application/json")
@@ -125,6 +125,6 @@ with st.expander("Methodology, dependencies and limitations"):
  - Citation intelligence recognizes additional bibliography heading aliases and exposes parsed entries, years, DOI strings and conservative author-year evidence. It is not a complete CSL parser.
  - AI-style uses the existing heuristic feature set. No authorship probability is produced.
  - Research sources are OpenAlex metadata candidates only; no full-text matching or claim verification is implied.
- - Document processing extracts PDF/DOCX/TXT text and heuristically identifies sections. OCR and reliable table reconstruction are not included.
+ - Document processing extracts PDF/DOCX/TXT text and heuristically identifies sections. Optional PDF OCR requires Tesseract with English and Indonesian language packs; OCR quality depends on scan quality. Table reconstruction is not guaranteed.\n - Optional DOI checks query Crossref. A not-found result is not conclusive proof that a DOI is invalid or fabricated.
  - Governance exports a document hash and session record. Persistent audit logs, authentication and role permissions require a secured backend.
  """)
