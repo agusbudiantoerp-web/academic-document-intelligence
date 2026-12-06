@@ -499,15 +499,20 @@ class AIStyleAnalyzer:
         # This prevents false hits such as "displays a crucial role" matching
         # the transition phrase "plays a crucial role".
         trans_hits = 0
-        for transition in TRANSITIONS:
-            phrase_tokens = tokenize(transition)
-            width = len(phrase_tokens)
-            if not width:
-                continue
-            trans_hits += sum(
-                toks[i:i + width] == phrase_tokens
-                for i in range(len(toks) - width + 1)
-            )
+        # Count transition phrases within each sentence only. A phrase must not
+        # be assembled accidentally from the end of one sentence and the start
+        # of the next sentence.
+        sentence_token_lists = [tokenize(sentence) for sentence, _, _ in split_sentences(text)]
+        for sentence_tokens in sentence_token_lists:
+            for transition in TRANSITIONS:
+                phrase_tokens = tokenize(transition)
+                width = len(phrase_tokens)
+                if not width:
+                    continue
+                trans_hits += sum(
+                    sentence_tokens[i:i + width] == phrase_tokens
+                    for i in range(len(sentence_tokens) - width + 1)
+                )
         trans_density = trans_hits / n
 
         starters = Counter(tokenize(s)[0] for s in sents if tokenize(s))
