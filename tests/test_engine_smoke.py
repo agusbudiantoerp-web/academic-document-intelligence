@@ -1,4 +1,4 @@
-from doc_checker_engine import DocumentChecker
+from doc_checker_engine import AIStyleAnalyzer, DocumentChecker
 
 def test_document_checker_smoke():
     checker = DocumentChecker()
@@ -43,3 +43,11 @@ def test_ai_style_score_preserves_precision_and_exposes_components():
     assert abs(sum(first.components.values()) / 100 - first.score) < 0.00001
     assert abs(sum(second.components.values()) / 100 - second.score) < 0.00001
     assert first.score != second.score
+
+
+def test_transition_density_matches_complete_phrases_only():
+    analyzer = AIStyleAnalyzer()
+    false_substring = analyzer.features("The system displays a crucial role in the process.")
+    exact_phrase = analyzer.features("The system plays a crucial role in the process.")
+    assert false_substring["transition_density"] == 0.0
+    assert exact_phrase["transition_density"] > 0.0
