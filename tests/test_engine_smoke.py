@@ -51,3 +51,38 @@ def test_transition_density_matches_complete_phrases_only():
     exact_phrase = analyzer.features("The system plays a crucial role in the process.")
     assert false_substring["transition_density"] == 0.0
     assert exact_phrase["transition_density"] > 0.0
+
+
+def test_trigram_repeat_ignores_sentence_boundary_and_function_word_phrases():
+    analyzer = AIStyleAnalyzer()
+    boundary_only = analyzer.features(
+        "The company reported strong financial. Performance improved during the year."
+    )
+    repeated_common_phrase = analyzer.features(
+        ("The results of the study were reported. " * 8)
+    )
+    assert boundary_only["trigram_repeat"] == 0.0
+    assert repeated_common_phrase["trigram_repeat"] == 0.0
+
+
+def test_trigram_repeat_counts_repeated_content_phrases_inside_prose():
+    analyzer = AIStyleAnalyzer()
+    text = (
+        "Operational efficiency improved across the mining operations. "
+        "Operational efficiency improved after the revised maintenance program. "
+        "Operational efficiency improved following equipment replacement. "
+        "Operational efficiency improved during the final evaluation."
+    )
+    features = analyzer.features(text)
+    assert features["trigram_repeat"] > 0.0
+
+
+def test_trigram_repeat_ignores_numeric_table_fragments():
+    analyzer = AIStyleAnalyzer()
+    text = (
+        "Model R R Square Adjusted R Square Std Error Estimate "
+        "1 0.6394 0.4087 0.3806 0.9543 "
+        "Model R R Square Adjusted R Square Std Error Estimate "
+        "2 0.4405 0.1940 0.1350 340.7781"
+    )
+    assert analyzer.features(text)["trigram_repeat"] == 0.0
