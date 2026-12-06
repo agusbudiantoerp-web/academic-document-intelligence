@@ -1,4 +1,4 @@
-from academic_intelligence import citation_evidence, detect_sections, parse_reference_entries, split_reference_section
+from academic_intelligence import citation_evidence, detect_sections, parse_reference_entries, split_reference_section, extract_text_with_ocr, document_fingerprint, verify_dois_crossref
 
 def test_reference_heading_alias_and_entries():
  text="Introduction\nA study (Smith, 2020) supports this.\n\nBibliography\nSmith, John. (2020). Mining systems. https://doi.org/10.1234/example\nJones, A. (2019). Research methods."
@@ -15,3 +15,25 @@ def test_section_detection_and_citation_evidence():
  entries=parse_reference_entries(split_reference_section(text)[1])
  evidence=citation_evidence(text,entries)
  assert evidence["citations"] and evidence["citations"][0]["status"]=="matched"
+
+
+def test_fingerprint_is_stable_and_ocr_is_optional_for_text():
+    result = extract_text_with_ocr(b"Simple academic text content.", "sample.txt", enabled=True)
+    assert result["method"] == "native"
+    assert result["ocr_pages"] == 0
+    assert document_fingerprint(b"abc") == document_fingerprint(b"abc")
+    assert len(document_fingerprint(b"abc")) == 64
+
+
+def test_crossref_doi_verification_reports_not_found(monkeypatch):
+    class Response:
+        status_code = 404
+
+    def fake_get(*args, **kwargs):
+        return Response()
+
+    import requests
+    monkeypatch.setattr(requests, "get", fake_get)
+    result = verify_dois_crossref(["10.1234/example"])
+    assert result[0]["status"] == "not found"
+    assert result[0]["doi"] == "10.1234/example"
