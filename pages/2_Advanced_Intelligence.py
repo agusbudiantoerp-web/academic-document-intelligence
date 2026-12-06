@@ -91,6 +91,12 @@ if result:
    else: st.caption("No author-year patterns extracted. Numeric styles need manual review.")
    st.write("References without detected year:",result["citation_evidence"]["references_without_year"])
    st.write("References containing DOI:",result["citation_evidence"]["doi_count"])
+   st.write("Detected citation pattern:",result["citation_evidence"].get("style_guess","Not determined"))
+   numeric=result["citation_evidence"].get("numeric_citations",[])
+   if numeric:
+    st.write("Numeric citation markers:",numeric)
+    if result["citation_evidence"].get("numeric_unresolved"):
+     st.warning("Numeric citation numbers exceeding detected reference count: "+str(result["citation_evidence"]["numeric_unresolved"]))
    if result.get("doi_verification"):
     st.markdown("#### Crossref DOI verification")
     st.dataframe(pd.DataFrame(result["doi_verification"]),use_container_width=True,hide_index=True)
