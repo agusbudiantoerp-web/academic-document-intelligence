@@ -85,3 +85,76 @@ def search_scholarly_sources(query: str, limit: int = 8, timeout: int = 12) -> l
   authors=[(a.get("author") or {}).get("display_name") for a in (item.get("authorships") or [])[:4]]
   rows.append({"title":title,"year":item.get("publication_year"),"authors":", ".join(x for x in authors if x),"doi":item.get("doi") or "","url":item.get("id") or "","type":item.get("type") or "","cited_by":item.get("cited_by_count",0),"source":"OpenAlex"})
  return rows
+
+
+def extract_text_with_ocr(data: bytes, filename: str, enabled: bool = False, max_pages: int = 20) -> dict[str, Any]:
+    """Extract native text first; optionally OCR image-based PDF pages with Tesseract."""
+    from doc_checker_engine import extract_text
+    native = extract_text(data, filename)
+    if not enabled or not filename.lower().endswith(".pdf"):
+        return {"text": native, "method": "native", "ocr_pages": 0, "warning": ""}
+    if len(re.sub(r"\\s+", "", native)) >= 120:
+        return {"text": native, "method": "native", "ocr_pages": 0, "warning": "Native text extraction was sufficient; OCR was skipped."}
+    try:
+        import fitz
+        import pytesseract
+        from PIL import Image
+        import io
+        pdf = fitz.open(stream=data, filetype="pdf")
+        chunks = []
+        ocr_pages = 0
+        for page_index, page in enumerate(pdf):
+            if page_index >= max_pages:
+                break
+            page_text = (page.get_text("text") or "").strip()
+            if len(re.sub(r"\\s+", "", page_text)) >= 40:
+                chunks.append(page_text)
+                continue
+            pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+            image_obj = Image.open(io.BytesIO(pix.tobytes("png")))
+            page_text = pytesseract.image_to_string(image_obj, lang="eng+ind").strip()
+            chunks.append(page_text)
+            if page_text:
+                ocr_pages += 1
+        combined = "\\n\\n".join(chunks).strip()
+        if len(re.sub(r"\\s+", "", combined)) > len(re.sub(r"\\s+", "", native)):
+            return {"text": combined, "method": "native+ocr", "ocr_pages": ocr_pages, "warning": ""}
+        return {"text": native, "method": "native", "ocr_pages": 0, "warning": "OCR did not improve extracted text; native extraction retained."}
+    except Exception as exc:
+        return {"text": native, "method": "native", "ocr_pages": 0, "warning": f"OCR unavailable: {type(exc).__name__}. Check Tesseract and language packs."}
+
+
+def verify_dois_crossref(dois: list[str], timeout: int = 10) -> list[dict[str, Any]]:
+    """Verify DOI registration metadata through Crossref; failed lookups remain unverified."""
+    import requests
+    results = []
+    for raw_doi in sorted(set(dois)):
+        doi = raw_doi.strip().rstrip(".,;)")
+        if not doi:
+            continue
+        try:
+            response = requests.get(
+                "https://api.crossref.org/works/" + requests.utils.quote(doi, safe="/"),
+                headers={"User-Agent": "AcademicDocumentIntelligence/1.0 (mailto:contact@example.org)"},
+                timeout=timeout,
+            )
+            if response.status_code == 200:
+                item = response.json().get("message", {})
+                title = (item.get("title") or [""])[0]
+                authors = item.get("author") or []
+                author_names = [(" ".join(x for x in [a.get("given"), a.get("family")] if x)) for a in authors[:5]]
+                results.append({
+                    "doi": doi, "status": "registered", "title": title,
+                    "authors": ", ".join(author_names),
+                    "year": ((item.get("published-print") or item.get("published-online") or {}).get("date-parts") or [[""]])[0][0],
+                    "publisher": item.get("publisher", ""),
+                    "type": item.get("type", ""),
+                    "url": item.get("URL", ""),
+                })
+            elif response.status_code == 404:
+                results.append({"doi": doi, "status": "not found", "title": "", "authors": "", "year": "", "publisher": "", "type": "", "url": ""})
+            else:
+                results.append({"doi": doi, "status": f"unverified (HTTP {response.status_code})", "title": "", "authors": "", "year": "", "publisher": "", "type": "", "url": ""})
+        except requests.RequestException as exc:
+            results.append({"doi": doi, "status": f"unverified ({type(exc).__name__})", "title": "", "authors": "", "year": "", "publisher": "", "type": "", "url": ""})
+    return results
